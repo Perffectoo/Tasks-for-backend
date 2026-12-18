@@ -1,10 +1,24 @@
-import {Router} from 'express';
-import AS from './auth.service';
-import { Validation } from '../../common/middleware/validation';
-import { signUpSchema } from './auth.validation';
+import { Router } from "express";
+import authService from "./auth.service";
+import { Validation } from "../../common/middleware/validation";
 
-const authRouter = Router();
+import {
+  confirmEmailSchema,
+  loginSchema,
+  signUpSchema,
+} from "./auth.validation";
 
-authRouter.post("/signup",Validation(signUpSchema), AS.signUp);
+const router = Router();
 
-export default authRouter;
+router.post("/signup", Validation(signUpSchema), authService.signUp);
+
+router.patch(
+  "/confirm-email",
+  Validation(confirmEmailSchema),
+  authService.confirmEmail,
+);
+
+router.post("/login", Validation(loginSchema), authService.login);
+
+export default router;
+  

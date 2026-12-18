@@ -1,0 +1,1 @@
+export{default as PostRouter}from"./Post.controller"; 

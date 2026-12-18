@@ -4,20 +4,32 @@ import { GenderEnum } from "../../common/enum/user.enum.js";
 export const signUpSchema = {
   body: z
     .strictObject({
-      fName: z.string().min(3).max(20).trim(),
-      lName: z.string().min(3).max(20).trim(),
+      username: z.string().trim().min(7).max(41),
       email: z.string().email(),
-      password: z.string().regex(/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/),
+      password: z.string().regex(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/),
       cPassword: z.string(),
       gender: z.enum(GenderEnum).optional(),
       phone: z.string(),
     })
     .refine(
-      (data) => {
-        return data.password == data.cPassword;
-      },
+      (data) => data.password === data.cPassword,
       {
         message: "Password and confirm password must match",
+        path: ["cPassword"],
       },
     ),
+};
+
+export const confirmEmailSchema = {
+  body: z.object({
+    email: z.string().email(),
+    otp: z.string().regex(/^\d{6}$/, "Invalid OTP"),
+  }),
+};
+
+export const loginSchema = {
+  body: z.object({
+    email: z.string().email(),
+    password: z.string().min(1),
+  }),
 };

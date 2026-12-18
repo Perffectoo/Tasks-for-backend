@@ -11,9 +11,12 @@ import {
   AppError,
   GlobalErrorHandler,
 } from "./common/utils/globalErrorHandling";
-import authRouter from "./modules/auth/auth.controller";
 import ConnectionDB from "./DB/connectionDB";
 import  RedisService  from "./DB/redis.connection";
+import{authRouter,PostRouter,CommentsRouter,UserRouter}from "./modules";
+import { corsOptions } from "./common/cors/cors";
+
+
 
 const app = express();
 const port = PORT;
@@ -27,7 +30,7 @@ const limiter = rateLimit({
 });
 
 const bootstrap = async () => {
-  app.use(express.json(), cors(), helmet(), limiter);
+  app.use(express.json(), cors(corsOptions), helmet(), limiter);
   
   await ConnectionDB();
   await RedisService.connect();
@@ -36,9 +39,12 @@ const bootstrap = async () => {
     res.status(200).json({ message: "Hello World" });
   });
 
-  app.use("/auth", authRouter);
+  app.use("/api/auth", authRouter);
+  app.use("/api/post", PostRouter);
+  app.use("/api/comments", CommentsRouter);
+  app.use("/api/user", UserRouter); 
 
-  app.use("{/*demo}", (req: Request, res: Response, next: NextFunction) => {
+  app.use("{/*demo}", (req: Request, res: Response, next: NextFunction):Response => {
     throw new AppError(
       `Url:${req.originalUrl} with method:${req.method} not found`,
       404,
