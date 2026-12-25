@@ -2,19 +2,20 @@ import { Router } from "express";
 import postService from "./Post.service";
 
 import { authentication } from "../../common/middleware/authentication.middleware";
-
 import { authorization } from "../../common/middleware/authorization.middleware";
-
 import { RoleEnum } from "../../common/enum/user.enum";
+
 import commentService from "../Comments/Comments.service";
+
 import {
-  localFileUpload,
   fileValidation,
-  validationMagicNumbers,
-} from "../../common/multer/local.multer";
+  StorageEnum,
+  cloudFileUpload,
+} from "../../common/multer/cloud.multer";
 
 const router = Router();
 
+// Create Post
 router.post(
   "/create",
 
@@ -22,16 +23,15 @@ router.post(
 
   authorization(RoleEnum.USER, RoleEnum.ADMIN),
 
-  localFileUpload({
-    customPath: "Post",
-    validation: fileValidation.images,
-  }).array("attachments", 5),
-
-  validationMagicNumbers(fileValidation.images),
-
+  cloudFileUpload({
+  validation: [...fileValidation.images],
+  storageApproch: StorageEnum.MEMORY,
+  maxFileSize: 3,
+}).array("attachments", 5),
   postService.createPost,
 );
 
+// Like Post
 router.patch(
   "/:postId/like",
 
@@ -42,6 +42,7 @@ router.patch(
   postService.toggleLikePost,
 );
 
+// Update Post
 router.patch(
   "/:postId",
 
@@ -52,6 +53,7 @@ router.patch(
   postService.updatePost,
 );
 
+// Delete Post
 router.delete(
   "/:postId",
 
@@ -62,6 +64,7 @@ router.delete(
   postService.deletePost,
 );
 
+// Get Post
 router.get(
   "/:postId",
 
@@ -72,6 +75,7 @@ router.get(
   postService.getPost,
 );
 
+// Get Comments
 router.get(
   "/:postId/comment",
 
@@ -81,7 +85,5 @@ router.get(
 
   commentService.getComments,
 );
-
-
 
 export default router;

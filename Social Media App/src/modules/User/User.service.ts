@@ -3,6 +3,11 @@ import { AppError } from "../../common/utils/globalErrorHandling";
 import userModel from "../../DB/models/user.model";
 import friendRequestModel from "../../DB/models/friendRequest.model";
 import { Types } from "mongoose";
+import {
+  createPresignedURL,
+  uploadFile,
+  uploadFiles,
+} from "../../common/multer/s3.config";
 
 class UserService {
   sendFriendRequest = async (req: Request, res: Response) => {
@@ -138,6 +143,50 @@ class UserService {
 
     return res.status(200).json({ message: "User Unblocked Successful" });
   };
-}
 
+  profileImage = async (req: Request, res: Response): Promise<Response> => {
+
+    const {
+      ContentType,
+      originalname,
+    }: {
+      ContentType: string;
+      originalname: string;
+    } = req.body;
+
+    const { url, key } = await createPresignedURL({
+      ContentType,
+      originalname,
+      path: `users/${req.user!._id}`,
+    });
+
+    return res.status(200).json({
+      message: "Presigned URL generated successfully",
+      url,
+      key,
+    });
+  };
+  coverImages = async (req: Request, res: Response): Promise<Response> => {
+    const files = req.files as Express.Multer.File[];
+
+    if (!files?.length) {
+      throw new AppError("Images are required", 400);
+    }
+
+    const urls = await uploadFiles({
+      files,
+      path: `users/${req.user!._id}/cover`,
+    });
+
+    await userModel.updateOne(
+      { _id: req.user!._id },
+      { $set: { coverImages: urls } },
+    );
+
+    return res.status(200).json({
+      message: "Cover images uploaded successfully",
+      urls,
+    });
+  };
+}
 export default new UserService();
