@@ -23,6 +23,8 @@ export interface IUser {
 
   friends?: mongoose.Types.ObjectId[];
   blockedUsers?: mongoose.Types.ObjectId[];
+  deviceTokens?: string[];
+  notificationEnabled?: boolean;
 }
 
 const userScheme = new mongoose.Schema<IUser>(
@@ -76,7 +78,15 @@ const userScheme = new mongoose.Schema<IUser>(
         ref: "User",
       },
     ],
-
+deviceTokens: [
+      {
+        type: String, 
+      },
+    ],
+    notificationEnabled: {
+      type: Boolean,
+      default: true,
+    },
     phone: String,
     address: String,
     resetPasswordOTP: String,
@@ -97,9 +107,7 @@ export type HUserDocuemt = HydratedDocument<IUser>;
 
 userScheme.pre(
   "save",
-  async function (
-    this: HydratedDocument<IUser> & { is_new: boolean }
-  ) {
+  async function (this: HydratedDocument<IUser> & { is_new: boolean }) {
     console.log("========== pre save hook==========");
     console.log(this.isNew);
 

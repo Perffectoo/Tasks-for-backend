@@ -17,9 +17,9 @@ import { authRouter, PostRouter, CommentsRouter, UserRouter } from "./modules";
 import { corsOptions } from "./common/cors/cors";
 import { pipeline } from "stream/promises";
 import { deleteFile, deleteFiles, getFile } from "./common/multer/s3.config";
+import { initializeFirebase } from "./common/firebase/firebase.config";
 
 const createS3WriteStreamPipe = pipeline;
-
 const app = express();
 const port = PORT;
 const limiter = rateLimit({
@@ -33,7 +33,7 @@ const limiter = rateLimit({
 
 const bootstrap = async () => {
   app.use(express.json(), cors(corsOptions), helmet(), limiter);
-
+  initializeFirebase();
   await ConnectionDB();
   await RedisService.connect();
 
@@ -65,35 +65,35 @@ const bootstrap = async () => {
       );
     }
   });
-app.delete("/test-s3", async (req: Request, res: Response) => {
-  const { Key } = req.query as { Key: string };
+  app.delete("/test-s3", async (req: Request, res: Response) => {
+    const { Key } = req.query as { Key: string };
 
-  if (!Key) {
-    throw new AppError("Key is required", 400);
-  }
+    if (!Key) {
+      throw new AppError("Key is required", 400);
+    }
 
-  const results = await deleteFile({
-    Bucket: process.env.AWS_BUCKET_NAME as string,
-    Key,
+    const results = await deleteFile({
+      Bucket: process.env.AWS_BUCKET_NAME as string,
+      Key,
+    });
+
+    return res.status(200).json({
+      message: "Done",
+      results,
+    });
   });
 
-  return res.status(200).json({
-    message: "Done",
-    results,
-  });
-});
+  // Delete Multiple Files
+  app.get("/test", async (req: Request, res: Response) => {
+    const results = await deleteFiles({
+      urls: [
+        "SOCIAL_MEDIA_APP/users/693f1f52041a3f3211372610/728d8d4f-b07d-453a-a13b-7492c4c19715-presigned-file3.jpeg",
+        "SOCIAL_MEDIA_APP/users/693f1f52041a3f3211372610/c3f80542-042d-4adb-8337-db1669a13d58-presigned-images.jpeg",
+      ],
+    });
 
-// Delete Multiple Files
-app.get("/test", async (req: Request, res: Response) => {
-  const results = await deleteFiles({
-    urls: [
-      "SOCIAL_MEDIA_APP/users/693f1f52041a3f3211372610/728d8d4f-b07d-453a-a13b-7492c4c19715-presigned-file3.jpeg",
-      "SOCIAL_MEDIA_APP/users/693f1f52041a3f3211372610/c3f80542-042d-4adb-8337-db1669a13d58-presigned-images.jpeg",
-    ],
+    return res.status(200).json({ message: "Done", results });
   });
-
-  return res.status(200).json({ message: "Done", results });
-});
   app.use("/api/auth", authRouter);
   app.use("/api/post", PostRouter);
   app.use("/api/comments", CommentsRouter);
